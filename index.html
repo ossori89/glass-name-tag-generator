@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glasrand-Namensschilder Generator / Glass Rim Name Clip Generator</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Keine Verbindung zu Google Fonts (DSGVO-freundlicher für GitHub Pages) -->
+  <!-- Three.js r128, OrbitControls, opentype.js & ClipperLib -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 5px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      border: 2px solid #fef3c7;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      border: 2px solid #fef3c7;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200 overflow-x-hidden">
+
+  <div class="min-h-screen lg:h-screen flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LINKE SIDEBAR: Steuerung -->
+    <aside class="w-full lg:w-[410px] xl:w-[430px] bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col lg:h-full z-20 shrink-0">
+
+      <!-- Header -->
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between gap-2 bg-slate-900/95">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M9 20V7a3 3 0 0 1 6 0v6"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 data-i18n="appTitle" class="text-sm font-bold tracking-tight text-white leading-tight truncate">Glasrand-Namensschilder</h1>
+            <p data-i18n="appSubtitle" class="text-[11px] text-amber-400/90 font-medium truncate">Einfarbiger 3D-Druck · 1:1 mm</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Sprachumschalter DE / EN -->
+          <div class="flex items-center bg-slate-950 border border-slate-700 rounded-lg p-0.5 text-[10px] font-bold">
+            <button id="langDeBtn" type="button" class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 transition">DE</button>
+            <button id="langEnBtn" type="button" class="px-2 py-0.5 rounded text-slate-400 hover:text-white transition">EN</button>
+          </div>
+          <!-- Lizenz & Info Button -->
+          <button id="licenseModalBtn" type="button" title="Lizenzen & Datenschutz / Licenses & Privacy" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollbarer Einstellungsbereich -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+
+        <!-- 1. Name & Großbuchstaben -->
+        <section class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="nameInput" data-i18n="labelName" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Name</label>
+            <span id="charCount" class="text-[11px] text-slate-500">5 Zeichen</span>
+          </div>
+          <input
+            id="nameInput"
+            type="text"
+            value="Julia"
+            maxlength="24"
+            placeholder="z. B. Julia, Jenny, Jörg, Gaby..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition text-base font-medium"
+          />
+          <label class="flex items-center justify-between pt-1 cursor-pointer select-none">
+            <span data-i18n="labelUppercase" class="text-xs text-slate-300">Alles in Großbuchstaben (keine Unterlängen)</span>
+            <input id="uppercaseToggle" type="checkbox" class="w-4 h-4 rounded border-slate-600 bg-slate-950 text-amber-500 focus:ring-amber-500/30" />
+          </label>
+        </section>
+
+        <!-- 2. Schriftart mit Live-Vorschau, PC-Schriften & Upload -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label data-i18n="labelFont" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Schriftart (16 OFL-Fonts)</label>
+            <div class="flex items-center gap-1.5">
+              <button id="loadLocalFontsBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium text-amber-300 transition flex items-center gap-1" title="Chrome/Edge">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M4 12h16M4 17h10"/>
+                </svg>
+                <span data-i18n="btnLocalFonts">PC-Schriften</span>
+              </button>
+              <button id="uploadFontBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium text-slate-200 transition flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+                .ttf/.otf
+              </button>
+              <input id="fontFileInput" type="file" accept=".ttf,.otf,.woff" class="hidden" />
+            </div>
+          </div>
+
+          <!-- Suchfeld für Schriften -->
+          <div id="localFontSearchWrap" class="hidden">
+            <input
+              id="localFontSearch"
+              type="text"
+              placeholder="Schriften filtern (z. B. Script, Brush, Arial)..."
+              class="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+            />
+          </div>
+
+          <!-- Visuelles Schriftarten-Dropdown -->
+          <div id="fontDropdownWrap" class="relative">
+            <button
+              id="fontDropdownTrigger"
+              type="button"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 hover:border-slate-500 transition flex items-center justify-between gap-3 text-left"
+            >
+              <div class="min-w-0">
+                <span id="fontTriggerLabel" class="text-xs font-semibold text-slate-200 block truncate">Courgette</span>
+                <span data-i18n="fontTriggerHint" class="text-[10px] text-slate-500">Klicken für Schrift-Vorschau</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="fontTriggerPreview" class="text-xl text-amber-300 max-w-[140px] truncate leading-none">Julia</span>
+                <svg id="fontDropdownChevron" class="w-4 h-4 text-slate-400 transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </div>
+            </button>
+
+            <div id="fontDropdownMenu" class="hidden absolute left-0 right-0 mt-1.5 max-h-72 overflow-y-auto rounded-xl bg-slate-950 border border-slate-700 shadow-2xl p-1.5 z-40 space-y-0.5">
+              <div id="fontDropdownList"></div>
+            </div>
+          </div>
+
+          <p id="localFontNotice" class="hidden text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-2 leading-relaxed"></p>
+        </section>
+
+        <!-- 3. Clip-Stil, Einbettung & Punkte -->
+        <section class="space-y-3.5 bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
+          <div class="flex items-center justify-between">
+            <h2 data-i18n="secReliefTitle" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Relief &amp; Einbettung</h2>
+            <button id="resetParamsBtn" type="button" data-i18n="btnReset" class="text-[11px] text-amber-400 hover:text-amber-300 underline underline-offset-2 transition">
+              Standardwerte
+            </button>
+          </div>
+
+          <!-- Haupt-Auswahl: Unterlängen-Darstellung -->
+          <div class="space-y-1.5">
+            <label for="clipStyleSelect" data-i18n="labelClipStyle" class="text-xs text-amber-200 font-semibold block">Unterlängen-Darstellung</label>
+            <select id="clipStyleSelect" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-amber-500/40 text-xs text-slate-100 font-medium focus:outline-none focus:border-amber-500">
+              <option value="relief" data-i18n="optClipRelief" selected>Steg mit Relief (Unterlängen eingebettet/erhaben)</option>
+              <option value="classic" data-i18n="optClipClassic">Klassisch (Steg flach, ohne Relief)</option>
+            </select>
+          </div>
+
+          <!-- Einstellungen für Steg mit Relief -->
+          <div id="reliefOptions" class="space-y-2.5 bg-slate-900/90 p-3 rounded-xl border border-amber-500/25">
+            <div class="space-y-1">
+              <label for="reliefModeSelect" data-i18n="labelReliefMode" class="text-[11px] text-slate-300 font-medium block">Relief-Art im Steg</label>
+              <select id="reliefModeSelect" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                <option value="recessed" data-i18n="optReliefRecessed" selected>Eingebettet / Vertieft (Gravur im Steg)</option>
+                <option value="raised" data-i18n="optReliefRaised">Erhaben (Schrift höher als Steg)</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span data-i18n="labelReliefDepth" class="text-slate-300">Relief-Tiefe / Stufe</span>
+                <span id="valReliefDepth" class="font-mono font-semibold text-amber-400">0.8 mm</span>
+              </div>
+              <input id="reliefDepth" type="range" min="0.4" max="1.4" step="0.1" value="0.8" class="w-full" />
+            </div>
+            <p data-i18n="reliefHint" class="text-[10px] text-slate-400 leading-relaxed">
+              Unterlängen (g, j, p, q, y) werden direkt im Steg als Vertiefung (oder Erhebung) sichtbar. Tipp: Für sehr tiefe Schleifen Stegbreite auf 4–5 mm erhöhen.
+            </p>
+          </div>
+
+          <!-- Regler: Einbetttiefe in Steg -->
+          <div id="overlapWrap" class="space-y-1.5 bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+            <div class="flex justify-between text-xs">
+              <span data-i18n="labelOverlap" class="text-slate-200 font-semibold">Einbetttiefe in Steg</span>
+              <span id="valOverlap" class="font-mono font-bold text-amber-400">0.8 mm</span>
+            </div>
+            <input id="overlap" type="range" min="0.0" max="3.5" step="0.1" value="0.8" class="w-full" />
+            <p data-i18n="overlapHint" class="text-[10px] text-slate-400">Bestimmt, wie tief die Grundlinie der Schrift im Steg sitzt.</p>
+          </div>
+
+          <!-- Schriftgröße -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span data-i18n="labelTextSize" class="text-slate-300">Schriftgröße</span>
+              <span id="valTextSize" class="font-mono font-semibold text-amber-400">15.0 mm</span>
+            </div>
+            <input id="textSize" type="range" min="10" max="26" step="0.5" value="15" class="w-full" />
+          </div>
+
+          <!-- Buchstabenabstand -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span data-i18n="labelTracking" class="text-slate-300">Buchstabenabstand</span>
+              <span id="valTracking" class="font-mono font-semibold text-amber-400">0.0 mm</span>
+            </div>
+            <input id="tracking" type="range" min="-1.5" max="2.0" step="0.1" value="0.0" class="w-full" />
+          </div>
+
+          <!-- Lose Punkte Modus -->
+          <div class="space-y-2 pt-1 border-t border-slate-800/80">
+            <label for="dotModeSelect" data-i18n="labelDotMode" class="text-xs text-slate-300 block pt-1">Lose Punkte (i, j, ä, ö, ü)</label>
+            <select id="dotModeSelect" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              <option value="remove" data-i18n="optDotRemove" selected>Alle weglassen (Standard)</option>
+              <option value="umlauts" data-i18n="optDotUmlauts">Nur Umlaute (ä, ö, ü) verbinden</option>
+              <option value="connect" data-i18n="optDotConnect">Alle Punkte verbinden</option>
+            </select>
+
+            <!-- Elegante Verbinder-Optionen -->
+            <div id="dotConnectorOptions" class="hidden space-y-2.5 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+              <div class="space-y-1">
+                <label for="dotStyleSelect" data-i18n="labelDotStyle" class="text-[11px] text-slate-400 block">Verbinder-Stil</label>
+                <select id="dotStyleSelect" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="waist" data-i18n="optDotWaist" selected>Geschwungene Taille (Elegant)</option>
+                  <option value="teardrop" data-i18n="optDotTeardrop">Tropfen-Anschluss (Kalligrafie)</option>
+                  <option value="slant" data-i18n="optDotSlant">Schlanker Schrägsteg</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px]">
+                  <span data-i18n="labelDotBridgeWidth" class="text-slate-300">Verbinder-Breite</span>
+                  <span id="valDotBridgeWidth" class="font-mono font-semibold text-amber-400">0.85 mm</span>
+                </div>
+                <input id="dotBridgeWidth" type="range" min="0.6" max="1.4" step="0.05" value="0.85" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Clip-Geometrie & Druckmaße -->
+        <section class="space-y-3.5 bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
+          <h2 data-i18n="secGeoTitle" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Clip-Geometrie &amp; Druckmaße</h2>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span data-i18n="labelSlotWidth" class="text-slate-300">Glaswand-Stärke (Schlitz)</span>
+              <span id="valSlotWidth" class="font-mono font-semibold text-amber-400">3.2 mm</span>
+            </div>
+            <input id="slotWidth" type="range" min="2.0" max="6.0" step="0.1" value="3.2" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span data-i18n="labelSpineWidth" class="text-slate-300">Stegbreite (Außenarm)</span>
+              <span id="valSpineWidth" class="font-mono font-semibold text-amber-400">4.2 mm</span>
+            </div>
+            <input id="spineWidth" type="range" min="2.2" max="7.0" step="0.1" value="4.2" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span data-i18n="labelExtrudeDepth" class="text-slate-300">Druckdicke / Z-Höhe</span>
+              <span id="valExtrudeDepth" class="font-mono font-semibold text-amber-400">2.4 mm</span>
+            </div>
+            <input id="extrudeDepth" type="range" min="1.6" max="4.0" step="0.1" value="2.4" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span data-i18n="labelInnerLength" class="text-slate-300">Hakenlänge innen</span>
+              <span id="valInnerLength" class="font-mono font-semibold text-amber-400">18.0 mm</span>
+            </div>
+            <input id="innerLength" type="range" min="12" max="30" step="0.5" value="18" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span data-i18n="labelTopMargin" class="text-slate-300">Abstand oben (Glasrand bis Name)</span>
+              <span id="valTopMargin" class="font-mono font-semibold text-amber-400">7.0 mm</span>
+            </div>
+            <input id="topMargin" type="range" min="2" max="20" step="0.5" value="7" class="w-full" />
+          </div>
+        </section>
+
+        <!-- 5. Filament-Vorschau -->
+        <section class="space-y-2">
+          <label data-i18n="labelFilament" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Filament-Vorschau</label>
+          <div id="colorSwatches" class="flex items-center gap-2.5 flex-wrap"></div>
+        </section>
+
+        <!-- 6. Serien-Modus / Gäste-Liste -->
+        <section class="bg-slate-950/70 rounded-2xl border border-slate-800 overflow-hidden">
+          <button id="toggleBatchBtn" type="button" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+              <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              <span data-i18n="secBatchTitle">Serien-Modus (Gäste-Liste)</span>
+            </span>
+            <svg id="batchChevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+
+          <div id="batchPanel" class="hidden px-4 pb-4 space-y-3 border-t border-slate-800 pt-3">
+            <p data-i18n="batchHint" class="text-[11px] text-slate-400">Ein Name pro Zeile – anklicken für die 3D-Vorschau oder alle als STL herunterladen:</p>
+            <textarea
+              id="guestListInput"
+              rows="4"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500"
+              placeholder="Julia&#10;Jenny&#10;Jörg&#10;Gaby&#10;Oma"
+            >Julia
+Jenny
+Jörg
+Gaby
+Oma</textarea>
+            <div id="guestChips" class="flex flex-wrap gap-1.5"></div>
+            <button id="downloadAllBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              <span data-i18n="btnDownloadAll">Alle als STL herunterladen</span>
+            </button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Sticky Footer: Speichern & STL Export -->
+      <div class="p-3.5 border-t border-slate-800 bg-slate-900 space-y-2">
+        <div id="savedStatusBar" class="hidden flex items-center justify-between text-[10px] text-emerald-400/90 px-1">
+          <span id="savedStatusText" class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>Gespeicherte Einstellungen aktiv</span>
+          </span>
+          <button id="clearSavedBtn" type="button" data-i18n="btnClearSaved" class="text-slate-400 hover:text-rose-400 underline underline-offset-2 transition">
+            Löschen
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="saveSettingsBtn" type="button" class="px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition active:scale-[0.98] flex items-center justify-center gap-1.5 shrink-0" title="Einstellungen lokal im Browser speichern">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+            </svg>
+            <span data-i18n="btnSave">Speichern</span>
+          </button>
+          <button id="exportStlBtn" type="button" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition active:scale-[0.98] flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span data-i18n="btnExportStl">Als STL herunterladen</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RECHTER BEREICH: Heller Studio-Viewport -->
+    <main class="relative flex-1 h-[62vh] lg:h-full bg-gradient-to-b from-slate-200 via-slate-300 to-slate-400 overflow-hidden">
+
+      <!-- Three.js Canvas -->
+      <div id="canvasContainer" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+      <!-- Lade-Overlay -->
+      <div id="loadingOverlay" class="absolute inset-0 bg-slate-900/75 backdrop-blur-sm flex flex-col items-center justify-center z-30 transition-opacity duration-300">
+        <div class="w-10 h-10 border-4 border-amber-500/30 border-t-amber-400 rounded-full animate-spin mb-3"></div>
+        <p id="loadingText" class="text-sm font-medium text-white">Lade Schriftart...</p>
+      </div>
+
+      <!-- Oben links: Live-Maße & Verbindungs-Status -->
+      <div class="absolute top-4 left-4 z-10 flex flex-col gap-2 pointer-events-none">
+        <div class="pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2 shadow-xl text-xs flex flex-wrap items-center gap-x-3 gap-y-1 text-white">
+          <div>
+            <span data-i18n="hudDimensions" class="text-slate-400 block text-[10px] uppercase tracking-wider">Außenmaße (L × B × H)</span>
+            <span id="dimDisplay" class="font-mono font-bold text-white">-- × -- × -- mm</span>
+          </div>
+          <div class="h-6 w-px bg-slate-700 hidden sm:block"></div>
+          <div>
+            <span data-i18n="hudEstimate" class="text-slate-400 block text-[10px] uppercase tracking-wider">Schätzung (PLA)</span>
+            <span id="printEstDisplay" class="font-mono font-semibold text-amber-300">~-- g · ~-- min</span>
+          </div>
+          <div class="h-6 w-px bg-slate-700 hidden sm:block"></div>
+          <div id="connBadge" class="flex items-center gap-1.5 font-medium text-emerald-400">
+            <span id="connDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="connText">Alle Buchstaben verbunden</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Oben rechts: Ansichts-Umschalter -->
+      <div class="absolute top-4 right-4 z-10 flex items-center gap-1 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-1 shadow-xl">
+        <button id="viewFlatBtn" type="button" data-i18n="btnViewFlat" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-500 text-slate-950">
+          Druckbett (flach)
+        </button>
+        <button id="viewGlassBtn" type="button" data-i18n="btnViewGlass" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
+          Auf Glas (Vorschau)
+        </button>
+      </div>
+
+      <!-- Unten links: Hinweis -->
+      <div class="absolute bottom-4 left-4 z-10 pointer-events-none hidden md:flex items-center gap-2 bg-slate-900/80 backdrop-blur-sm border border-slate-700/60 rounded-lg px-3 py-1.5 text-[11px] text-slate-200">
+        <span data-i18n="hintDrag">Ziehen: Drehen</span>
+        <span>·</span>
+        <span data-i18n="hintZoom">Scrollen: Zoom</span>
+        <span>·</span>
+        <span data-i18n="hintExport" class="text-emerald-400 font-medium">STL-Export: flach auf Z = 0, ohne Stützen</span>
+      </div>
+
+      <!-- Toast -->
+      <div id="toast" class="fixed bottom-6 right-6 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 border border-amber-500/50 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+        </svg>
+        <span id="toastMsg">STL exportiert!</span>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Lizenz- & Datenschutz-Modal -->
+  <div id="licenseModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 space-y-4 shadow-2xl text-slate-200 text-xs leading-relaxed">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 data-i18n="modalTitle" class="text-sm font-bold text-white">Lizenzen &amp; Datenschutz</h3>
+        <button id="closeLicenseModalBtn" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="licenseModalBody" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * GLASRAND-NAMENSSCHILDER GENERATOR (EINFARBIGER 3D-DRUCK)
+     * 1 Three.js-Einheit = 1 mm
+     *
+     * KOORDINATENSYSTEM IM MODELL (flach auf dem Druckbett, Z-up):
+     * - U-Bogen (Glasrand oben) bei X = 0 (Bogen nach +X)
+     * - Glasschlitz zwischen Y = -slotWidth/2 und Y = +slotWidth/2
+     * - Außenarm / Steg: Y von +slotWidth/2 (barInnerY) bis +slotWidth/2 + spineWidth (barOuterY)
+     * - Relief-Modus:
+     *   - Eingebettet (recessed): Unten Union(Clip, Text), Oben Xor(Clip, Text) -> scharfe Gravur
+     *   - Erhaben (raised): Clip niedriger, Text steht hervor
+     *   - Klassisch (classic): Flache Union(Clip, Text) auf voller Höhe
+     * ============================================================================
+     */
+
+    const CLIPPER_SCALE = 1000;
+    const STORAGE_KEY = 'glasrand_namensschilder_settings_v1';
+
+    // --- 0. ZWEISPRACHIGKEIT (DE / EN) ---
+    const I18N = {
+      de: {
+        appTitle: 'Glasrand-Namensschilder',
+        appSubtitle: 'Einfarbiger 3D-Druck · 1:1 mm',
+        labelName: 'Name',
+        namePlaceholder: 'z. B. Julia, Jenny, Jörg, Gaby...',
+        charsSuffix: 'Zeichen',
+        labelUppercase: 'Alles in Großbuchstaben (keine Unterlängen)',
+        labelFont: 'Schriftart (16 freie OFL-Fonts)',
+        btnLocalFonts: 'PC-Schriften',
+        searchPlaceholder: 'Schriften filtern (z. B. Script, Brush, Arial)...',
+        fontTriggerHint: 'Klicken für Schrift-Vorschau',
+        secReliefTitle: 'Relief & Einbettung',
+        btnReset: 'Standardwerte',
+        labelClipStyle: 'Unterlängen-Darstellung',
+        optClipRelief: 'Steg mit Relief (Unterlängen eingebettet/erhaben)',
+        optClipClassic: 'Klassisch (Steg flach, ohne Relief)',
+        labelReliefMode: 'Relief-Art im Steg',
+        optReliefRecessed: 'Eingebettet / Vertieft (Gravur im Steg)',
+        optReliefRaised: 'Erhaben (Schrift höher als Steg)',
+        labelReliefDepth: 'Relief-Tiefe / Stufe',
+        reliefHint: 'Unterlängen (g, j, p, q, y) werden direkt im Steg als Vertiefung (oder Erhebung) sichtbar. Tipp: Für tiefe Schleifen Stegbreite auf 4–5 mm erhöhen.',
+        labelOverlap: 'Einbetttiefe in Steg',
+        overlapHint: 'Bestimmt, wie tief die Grundlinie der Schrift im Steg sitzt.',
+        labelTextSize: 'Schriftgröße',
+        labelTracking: 'Buchstabenabstand',
+        labelDotMode: 'Lose Punkte (i, j, ä, ö, ü)',
+        optDotRemove: 'Alle weglassen (Standard)',
+        optDotUmlauts: 'Nur Umlaute (ä, ö, ü) verbinden',
+        optDotConnect: 'Alle Punkte verbinden',
+        labelDotStyle: 'Verbinder-Stil',
+        optDotWaist: 'Geschwungene Taille (Elegant)',
+        optDotTeardrop: 'Tropfen-Anschluss (Kalligrafie)',
+        optDotSlant: 'Schlanker Schrägsteg',
+        labelDotBridgeWidth: 'Verbinder-Breite',
+        secGeoTitle: 'Clip-Geometrie & Druckmaße',
+        labelSlotWidth: 'Glaswand-Stärke (Schlitz)',
+        labelSpineWidth: 'Stegbreite (Außenarm)',
+        labelExtrudeDepth: 'Druckdicke / Z-Höhe',
+        labelInnerLength: 'Hakenlänge innen',
+        labelTopMargin: 'Abstand oben (Glasrand bis Name)',
+        labelFilament: 'Filament-Vorschau',
+        secBatchTitle: 'Serien-Modus (Gäste-Liste)',
+        batchHint: 'Ein Name pro Zeile – anklicken für die 3D-Vorschau oder alle als STL herunterladen:',
+        btnDownloadAll: 'Alle als STL herunterladen',
+        btnSave: 'Speichern',
+        btnClearSaved: 'Löschen',
+        btnExportStl: 'Als STL herunterladen',
+        hudDimensions: 'Außenmaße (L × B × H)',
+        hudEstimate: 'Schätzung (PLA)',
+        btnViewFlat: 'Druckbett (flach)',
+        btnViewGlass: 'Auf Glas (Vorschau)',
+        hintDrag: 'Ziehen: Drehen',
+        hintZoom: 'Scrollen: Zoom',
+        hintExport: 'STL-Export: flach auf Z = 0, ohne Stützen',
+        connAllOk: 'Alle Buchstaben verbunden',
+        connLooseOne: '1 loses Teil – Einbetttiefe erhöhen',
+        connLooseMany: '{n} lose Teile – Einbetttiefe erhöhen',
+        loadingFont: 'Lade Schriftart „{name}“...',
+        toastFontErr: 'Schriftart „{name}“ konnte nicht geladen werden.',
+        toastSaved: 'Einstellungen lokal im Browser gespeichert!',
+        toastCleared: 'Gespeicherte Einstellungen gelöscht.',
+        toastReset: 'Standardwerte wiederhergestellt',
+        toastExported: 'Gespeichert: {file}',
+        toastBatchEmpty: 'Bitte gib mindestens einen Namen ein.',
+        toastBatchStart: 'Starte Serien-Export für {n} Schilder...',
+        toastBatchDone: 'Alle {n} STL-Dateien heruntergeladen!',
+        toastLocalLoaded: '{n} PC-Schriften geladen!',
+        toastUploadOk: 'Schriftart „{name}“ geladen!',
+        toastUploadErr: 'Datei konnte nicht als Schriftart gelesen werden.',
+        savedActive: 'Gespeicherte Einstellungen aktiv',
+        noFontMatch: 'Keine passende Schriftart gefunden',
+        moreFontsHint: 'Zeige {shown} von {total} Schriften – Suchfeld zum Filtern nutzen.',
+        noticeNoApi: 'Dein Browser (z. B. Firefox/Safari) blockiert den automatischen Zugriff auf PC-Schriften zum Schutz vor Fingerprinting. Nutze einfach den „.ttf/.otf“-Button, um eine Schriftdatei direkt auszuwählen.',
+        noticeNoFonts: 'Keine PC-Schriften freigegeben. Du kannst jederzeit eine .ttf/.otf-Datei hochladen.',
+        noticeBlocked: 'Zugriff auf PC-Schriften wurde blockiert. Online per HTTPS (in Chrome/Edge) oder über den „.ttf/.otf“-Button funktioniert es direkt.',
+        modalTitle: 'Lizenzen & Datenschutz',
+        modalHtml: `
+          <div class="space-y-1.5">
+            <h4 class="font-bold text-amber-400">1. Schriftarten (100 % frei nutzbar – SIL OFL 1.1)</h4>
+            <p class="text-slate-300">Alle 16 integrierten Schriftarten stehen unter der <strong>SIL Open Font License 1.1</strong>. Du darfst sie frei für private und kommerzielle 3D-Drucke verwenden und die erzeugten STL-Dateien oder fertigen Clips weitergeben.</p>
+          </div>
+          <div class="space-y-1.5">
+            <h4 class="font-bold text-amber-400">2. Open-Source-Bibliotheken</h4>
+            <p class="text-slate-300">Verwendet <strong>Three.js</strong> (MIT), <strong>opentype.js</strong> (MIT), <strong>ClipperLib</strong> (Boost Software License 1.0) und <strong>Tailwind CSS</strong> (MIT).</p>
+          </div>
+          <div class="space-y-1.5">
+            <h4 class="font-bold text-amber-400">3. Datenschutz &amp; Lokale Speicherung</h4>
+            <p class="text-slate-300">Alle 3D-Modelle werden <strong>100 % lokal in deinem Browser</strong> berechnet. Es werden keine Google-Fonts-Server kontaktiert und keine Tracking-Cookies gesetzt. Der Button „Speichern“ legt deine Parameter ausschließlich lokal im <code>localStorage</code> deines Browsers ab.</p>
+          </div>`
+      },
+      en: {
+        appTitle: 'Glass Rim Name Clips',
+        appSubtitle: 'Single-Color 3D Print · 1:1 mm',
+        labelName: 'Name',
+        namePlaceholder: 'e.g. Julia, Jenny, Max, Sophie...',
+        charsSuffix: 'chars',
+        labelUppercase: 'All Uppercase (no descenders)',
+        labelFont: 'Font (16 free OFL fonts)',
+        btnLocalFonts: 'PC Fonts',
+        searchPlaceholder: 'Filter fonts (e.g. Script, Brush, Arial)...',
+        fontTriggerHint: 'Click for font preview',
+        secReliefTitle: 'Relief & Embedding',
+        btnReset: 'Defaults',
+        labelClipStyle: 'Descender Style (g, j, p, q, y)',
+        optClipRelief: 'Bar with Relief (Recessed / Raised)',
+        optClipClassic: 'Classic (Flat bar, no relief)',
+        labelReliefMode: 'Relief Type in Bar',
+        optReliefRecessed: 'Recessed / Engraved into Bar',
+        optReliefRaised: 'Raised (Text taller than Bar)',
+        labelReliefDepth: 'Relief Depth / Step',
+        reliefHint: 'Descenders (g, j, p, q, y) remain clearly visible inside the bar as an engraving or raised relief. Tip: Increase bar width to 4–5 mm for deep loops.',
+        labelOverlap: 'Embed Depth into Bar',
+        overlapHint: 'Controls how deep the text baseline sits inside the outer bar.',
+        labelTextSize: 'Font Size',
+        labelTracking: 'Letter Spacing',
+        labelDotMode: 'Loose Dots (i, j, ä, ö, ü)',
+        optDotRemove: 'Remove all (Default)',
+        optDotUmlauts: 'Connect umlauts (ä, ö, ü) only',
+        optDotConnect: 'Connect all dots',
+        labelDotStyle: 'Connector Style',
+        optDotWaist: 'Curved Waist (Elegant)',
+        optDotTeardrop: 'Teardrop Join (Calligraphy)',
+        optDotSlant: 'Slim Slanted Bridge',
+        labelDotBridgeWidth: 'Connector Width',
+        secGeoTitle: 'Clip Geometry & Print Size',
+        labelSlotWidth: 'Glass Rim Thickness (Slot)',
+        labelSpineWidth: 'Outer Bar Width',
+        labelExtrudeDepth: 'Print Thickness / Z-Height',
+        labelInnerLength: 'Inner Hook Length',
+        labelTopMargin: 'Top Margin (Rim to Name)',
+        labelFilament: 'Filament Preview',
+        secBatchTitle: 'Batch Mode (Guest List)',
+        batchHint: 'One name per line – click to preview in 3D or download all as STL:',
+        btnDownloadAll: 'Download All as STL',
+        btnSave: 'Save',
+        btnClearSaved: 'Clear',
+        btnExportStl: 'Download STL',
+        hudDimensions: 'Dimensions (L × W × H)',
+        hudEstimate: 'Estimate (PLA)',
+        btnViewFlat: 'Print Bed (Flat)',
+        btnViewGlass: 'On Glass (Preview)',
+        hintDrag: 'Drag: Rotate',
+        hintZoom: 'Scroll: Zoom',
+        hintExport: 'STL Export: flat at Z = 0, no supports',
+        connAllOk: 'All letters connected',
+        connLooseOne: '1 loose part – increase embed depth',
+        connLooseMany: '{n} loose parts – increase embed depth',
+        loadingFont: 'Loading font "{name}"...',
+        toastFontErr: 'Could not load font "{name}".',
+        toastSaved: 'Settings saved locally in your browser!',
+        toastCleared: 'Saved settings cleared.',
+        toastReset: 'Default values restored',
+        toastExported: 'Saved: {file}',
+        toastBatchEmpty: 'Please enter at least one name.',
+        toastBatchStart: 'Starting batch export for {n} clips...',
+        toastBatchDone: 'All {n} STL files downloaded!',
+        toastLocalLoaded: 'Loaded {n} local PC fonts!',
+        toastUploadOk: 'Font "{name}" loaded!',
+        toastUploadErr: 'Could not read font file.',
+        savedActive: 'Saved settings active',
+        noFontMatch: 'No matching font found',
+        moreFontsHint: 'Showing {shown} of {total} fonts – use search to filter.',
+        noticeNoApi: 'Your browser (e.g. Firefox/Safari) blocks automatic access to system fonts to prevent fingerprinting. Simply use the ".ttf/.otf" button to pick a font file manually.',
+        noticeNoFonts: 'No local fonts granted. You can upload any .ttf/.otf file anytime.',
+        noticeBlocked: 'Access to local fonts was blocked. Works via HTTPS in Chrome/Edge, or use the ".ttf/.otf" upload button.',
+        modalTitle: 'Licenses & Privacy',
+        modalHtml: `
+          <div class="space-y-1.5">
+            <h4 class="font-bold text-amber-400">1. Fonts (100% Free &amp; Open – SIL OFL 1.1)</h4>
+            <p class="text-slate-300">All 16 built-in fonts are licensed under the <strong>SIL Open Font License 1.1</strong>. You may freely use them for personal and commercial 3D prints, STL exports, and finished clips.</p>
+          </div>
+          <div class="space-y-1.5">
+            <h4 class="font-bold text-amber-400">2. Open-Source Libraries</h4>
+            <p class="text-slate-300">Built with <strong>Three.js</strong> (MIT), <strong>opentype.js</strong> (MIT), <strong>ClipperLib</strong> (Boost Software License 1.0), and <strong>Tailwind CSS</strong> (MIT).</p>
+          </div>
+          <div class="space-y-1.5">
+            <h4 class="font-bold text-amber-400">3. Privacy &amp; Local Storage</h4>
+            <p class="text-slate-300">All 3D geometry is generated <strong>100% locally in your browser</strong>. No Google Fonts servers are contacted and no tracking cookies are used. Clicking "Save" stores your settings solely in your browser's local <code>localStorage</code>.</p>
+          </div>`
+      }
+    };
+
+    function t(key, vars = {}) {
+      const dict = I18N[state.lang] || I18N.de;
+      let str = dict[key] || I18N.de[key] || key;
+      Object.entries(vars).forEach(([k, v]) => {
+        str = str.replace(`{${k}}`, v);
+      });
+      return str;
+    }
+
+    // --- 1. STATE & KONFIGURATION ---
+    const defaultLang = (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en';
+    const DEFAULTS = {
+      lang: defaultLang,
+      name: 'Julia',
+      uppercase: false,
+      fontKey: 'courgette',
+      clipStyle: 'relief', // relief | classic
+      reliefMode: 'recessed', // recessed | raised
+      reliefDepth: 0.8,
+      textSize: 15.0,
+      overlap: 0.8,
+      tracking: 0.0,
+      dotMode: 'remove', // remove | umlauts | connect
+      dotStyle: 'waist', // waist | teardrop | slant
+      dotBridgeWidth: 0.85,
+      extrudeDepth: 2.4,
+      slotWidth: 3.2,
+      spineWidth: 4.2,
+      innerLength: 18.0,
+      topMargin: 7.0,
+      color: '#1e293b',
+      viewMode: 'flat' // flat | glass
+    };
+
+    const state = { ...DEFAULTS };
+
+    // 16 komplett freie, kommerziell nutzbare SIL-OFL-1.1 Schriftarten (statische TTFs via jsDelivr)
+    const BUILTIN_FONTS = [
+      { key: 'courgette',  name: 'Courgette',       tagDe: 'Schreibschrift · Empfohlen', tagEn: 'Script · Recommended',     url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/courgette/Courgette-Regular.ttf' },
+      { key: 'kaushan',    name: 'Kaushan Script',  tagDe: 'Schwungvoll & kräftig',      tagEn: 'Bold brush script',        url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/kaushanscript/KaushanScript-Regular.ttf' },
+      { key: 'oleo',       name: 'Oleo Script Bold',tagDe: 'Weich & gut druckbar',       tagEn: 'Smooth & sturdy script',   url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/oleoscript/OleoScript-Bold.ttf' },
+      { key: 'pacifico',   name: 'Pacifico',        tagDe: 'Klassische Pinselschrift',   tagEn: 'Classic brush script',     url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/pacifico/Pacifico-Regular.ttf' },
+      { key: 'lobster',    name: 'Lobster',         tagDe: 'Kräftig & verbunden',        tagEn: 'Thick connected script',   url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/lobster/Lobster-Regular.ttf' },
+      { key: 'lobstertwo', name: 'Lobster Two Bold',tagDe: 'Etwas feinere Lobster',      tagEn: 'Refined bold script',      url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/lobstertwo/LobsterTwo-Bold.ttf' },
+      { key: 'leckerli',   name: 'Leckerli One',    tagDe: 'Sehr dick · Top druckbar',   tagEn: 'Extra thick · Easy print', url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/leckerlione/LeckerliOne-Regular.ttf' },
+      { key: 'berkshire',  name: 'Berkshire Swash', tagDe: 'Festlich & dekorativ',       tagEn: 'Festive & decorative',     url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/berkshireswash/BerkshireSwash-Regular.ttf' },
+      { key: 'yellowtail', name: 'Yellowtail',      tagDe: 'Fließende Retro-Schrift',    tagEn: 'Flowing retro brush',      url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/yellowtail/Yellowtail-Regular.ttf' },
+      { key: 'satisfy',    name: 'Satisfy',         tagDe: 'Elegante Handschrift',       tagEn: 'Elegant handwriting',      url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/satisfy/Satisfy-Regular.ttf' },
+      { key: 'cookie',     name: 'Cookie',          tagDe: 'Zarte Pinsel-Kalligrafie',   tagEn: 'Delicate brush script',    url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/cookie/Cookie-Regular.ttf' },
+      { key: 'grandhotel', name: 'Grand Hotel',     tagDe: 'Schlank & stilvoll',         tagEn: 'Slim & stylish script',    url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/grandhotel/GrandHotel-Regular.ttf' },
+      { key: 'damion',     name: 'Damion',          tagDe: 'Lässige Schreibschrift',     tagEn: 'Casual cursive script',    url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/damion/Damion-Regular.ttf' },
+      { key: 'shrikhand',  name: 'Shrikhand',       tagDe: 'Fett & schräg (Display)',    tagEn: 'Bold italic display',      url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/shrikhand/Shrikhand-Regular.ttf' },
+      { key: 'baloo',      name: 'Baloo 2 Bold',    tagDe: 'Abgerundet & modern',        tagEn: 'Rounded & modern sans',    url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/baloo2/static/Baloo2-Bold.ttf' },
+      { key: 'titanone',   name: 'Titan One',       tagDe: 'Extra fett & verspielt',     tagEn: 'Chunky & playful bold',    url: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/titanone/TitanOne-Regular.ttf' }
+    ].map(f => ({ ...f, cssFamily: `'OFL_${f.key}', cursive` }));
+
+    const registeredPreviewFonts = new Set();
+
+    const COLORS = [
+      { hex: '#1e293b', label: 'Mattschwarz' },
+      { hex: '#f8fafc', label: 'Weiß' },
+      { hex: '#d97706', label: 'Seidengold' },
+      { hex: '#94a3b8', label: 'Silber' },
+      { hex: '#b91c1c', label: 'Weihnachtsrot' },
+      { hex: '#15803d', label: 'Tannengrün' },
+      { hex: '#1d4ed8', label: 'Nachtblau' }
+    ];
+
+    const loadedFonts = {}; // key -> opentype.Font
+    let customFonts = [];   // { key, name, tag, cssFamily, font }
+    let localFontsList = []; // { key, name, tag, cssFamily, fontData }
+
+    // --- 2. THREE.JS SZENE (HELLER STUDIO-VIEWPORT) ---
+    const container = document.getElementById('canvasContainer');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 22;
+    controls.maxDistance = 260;
+
+    // Studio-Beleuchtung
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.85);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+    keyLight.position.set(45, 90, 55);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.camera.near = 10;
+    keyLight.shadow.camera.far = 260;
+    const d = 80;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.5);
+    rimLight.position.set(-60, 40, -50);
+    scene.add(rimLight);
+
+    // Druckbett-Gitter (160x160 mm, 10 mm Raster)
+    const gridHelper = new THREE.GridHelper(160, 16, 0x64748b, 0x94a3b8);
+    gridHelper.position.y = -0.05;
+    scene.add(gridHelper);
+
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(180, 180),
+      new THREE.ShadowMaterial({ opacity: 0.16 })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = -0.02;
+    shadowPlane.receiveShadow = true;
+    scene.add(shadowPlane);
+
+    // Viewer-Gruppen
+    const viewerRoot = new THREE.Group();
+    scene.add(viewerRoot);
+
+    const modelGroup = new THREE.Group();
+    viewerRoot.add(modelGroup);
+
+    const glassGroup = new THREE.Group();
+    glassGroup.visible = false;
+    viewerRoot.add(glassGroup);
+
+    // --- 3. 2D-VEKTOR-, CLIPPING- & BOOLEAN-HILFSFUNKTIONEN ---
+
+    function sampleQuadBezier(p0, p1, p2, steps) {
+      const pts = [];
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const mt = 1 - t;
+        pts.push({
+          x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
+          y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y
+        });
+      }
+      return pts;
+    }
+
+    function sampleCubicBezier(p0, p1, p2, p3, steps) {
+      const pts = [];
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const mt = 1 - t;
+        pts.push({
+          x: mt * mt * mt * p0.x + 3 * mt * mt * t * p1.x + 3 * mt * t * t * p2.x + t * t * t * p3.x,
+          y: mt * mt * mt * p0.y + 3 * mt * mt * t * p1.y + 3 * mt * t * t * p2.y + t * t * t * p3.y
+        });
+      }
+      return pts;
+    }
+
+    function polygonSignedArea(pts) {
+      let a = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const p1 = pts[i];
+        const p2 = pts[(i + 1) % pts.length];
+        a += (p1.x * p2.y - p2.x * p1.y);
+      }
+      return a * 0.5;
+    }
+
+    function polygonBounds(pts) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      return { minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY };
+    }
+
+    function pointInPolygon(pt, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i].x, yi = poly[i].y;
+        const xj = poly[j].x, yj = poly[j].y;
+        const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
+          (pt.x < (xj - xi) * (pt.y - yi) / ((yj - yi) || 1e-12) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    /**
+     * Sutherland-Hodgman Clipping an einer horizontalen Linie y >= minY
+     */
+    function clipPolygonMinY(pts, minY) {
+      if (!pts || pts.length < 3) return [];
+      const out = [];
+      for (let i = 0; i < pts.length; i++) {
+        const curr = pts[i];
+        const prev = pts[(i + pts.length - 1) % pts.length];
+        const currIn = curr.y >= minY;
+        const prevIn = prev.y >= minY;
+
+        if (currIn !== prevIn) {
+          const t = (minY - prev.y) / ((curr.y - prev.y) || 1e-12);
+          out.push({
+            x: prev.x + t * (curr.x - prev.x),
+            y: minY
+          });
+        }
+        if (currIn) out.push({ x: curr.x, y: curr.y });
+      }
+      return out.length >= 3 ? out : [];
+    }
+
+    function toClipperPath(pts) {
+      return pts.map(p => ({
+        X: Math.round(p.x * CLIPPER_SCALE),
+        Y: Math.round(p.y * CLIPPER_SCALE)
+      }));
+    }
+
+    function runClipperOp(subjectPaths, clipPaths, clipType, subjFill = ClipperLib.PolyFillType.pftNonZero, clipFill = ClipperLib.PolyFillType.pftNonZero) {
+      const cpr = new ClipperLib.Clipper();
+      if (subjectPaths && subjectPaths.length > 0) {
+        const cleanedSubj = ClipperLib.Clipper.CleanPolygons(subjectPaths, 0.004 * CLIPPER_SCALE);
+        cpr.AddPaths(cleanedSubj, ClipperLib.PolyType.ptSubject, true);
+      }
+      if (clipPaths && clipPaths.length > 0) {
+        const cleanedClip = ClipperLib.Clipper.CleanPolygons(clipPaths, 0.004 * CLIPPER_SCALE);
+        cpr.AddPaths(cleanedClip, ClipperLib.PolyType.ptClip, true);
+      }
+      const polyTree = new ClipperLib.PolyTree();
+      cpr.Execute(clipType, polyTree, subjFill, clipFill);
+      return polyTree;
+    }
+
+    function polyTreeToShapes(polyTree) {
+      const shapes = [];
+      function processOuter(node) {
+        const pts = node.Contour();
+        if (pts && pts.length >= 3) {
+          const shape = new THREE.Shape();
+          shape.moveTo(pts[0].X / CLIPPER_SCALE, pts[0].Y / CLIPPER_SCALE);
+          for (let i = 1; i < pts.length; i++) {
+            shape.lineTo(pts[i].X / CLIPPER_SCALE, pts[i].Y / CLIPPER_SCALE);
+          }
+          shape.closePath();
+
+          const holeNodes = node.Childs();
+          for (let h = 0; h < holeNodes.length; h++) {
+            const hNode = holeNodes[h];
+            const hPts = hNode.Contour();
+            if (hPts && hPts.length >= 3) {
+              const path = new THREE.Path();
+              path.moveTo(hPts[0].X / CLIPPER_SCALE, hPts[0].Y / CLIPPER_SCALE);
+              for (let j = 1; j < hPts.length; j++) {
+                path.lineTo(hPts[j].X / CLIPPER_SCALE, hPts[j].Y / CLIPPER_SCALE);
+              }
+              path.closePath();
+              shape.holes.push(path);
+            }
+            const islands = hNode.Childs();
+            for (let k = 0; k < islands.length; k++) {
+              processOuter(islands[k]);
+            }
+          }
+          shapes.push(shape);
+        }
+      }
+      const roots = polyTree.Childs();
+      for (let i = 0; i < roots.length; i++) {
+        processOuter(roots[i]);
+      }
+      return shapes;
+    }
+
+    /**
+     * Erzeugt den 2D-Umriss des U-förmigen Glasrand-Clips als Punkt-Array (CCW)
+     */
+    function buildUClipPoints(outerEndX, innerLength, slotW, spineW) {
+      const innerArmW = Math.min(2.6, Math.max(2.0, spineW * 0.72));
+      const rInner = slotW / 2;
+      const rOuterTop = rInner + spineW;
+      const rOuterBot = rInner + innerArmW;
+      const rOuterAvg = (rOuterTop + rOuterBot) / 2;
+
+      const barInnerY = rInner;
+      const barOuterY = rInner + spineW;
+      const innerBottomY = -rInner;
+      const innerOuterY = -rInner - innerArmW;
+
+      const rEndOuter = spineW / 2;
+      const rEndInner = innerArmW / 2;
+
+      const pts = [];
+      const addArc = (cx, cy, r, aStart, aEnd, segs) => {
+        for (let i = 0; i <= segs; i++) {
+          const a = aStart + (aEnd - aStart) * (i / segs);
+          pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+        }
+      };
+
+      // Außenkante des Außenarms (von links nach rechts bei y = barOuterY)
+      pts.push({ x: outerEndX, y: barOuterY });
+      pts.push({ x: 0, y: barOuterY });
+
+      // Äußerer U-Bogen (von +90° über 0° nach -90°, elliptischer Übergang von spineW zu innerArmW)
+      const bendSegs = 28;
+      for (let i = 1; i <= bendSegs; i++) {
+        const t = i / bendSegs;
+        const a = Math.PI / 2 - t * Math.PI;
+        const rx = rOuterAvg;
+        const ry = a >= 0 ? rOuterTop : rOuterBot;
+        pts.push({ x: Math.cos(a) * rx, y: Math.sin(a) * ry });
+      }
+
+      // Außenkante des Innenarms (nach links zu -innerLength)
+      const innerTipCx = -innerLength + rEndInner;
+      pts.push({ x: innerTipCx, y: innerOuterY });
+
+      // Abgerundete Spitze des Innenarms (von -90° nach -270°)
+      addArc(innerTipCx, (innerOuterY + innerBottomY) / 2, rEndInner, -Math.PI / 2, -Math.PI * 1.5, 14);
+
+      // Innenkante des Innenarms (nach rechts zurück zu X = 0)
+      pts.push({ x: 0, y: innerBottomY });
+
+      // Innerer U-Bogen (Glasschlitz-Rundung von -90° nach +90°)
+      addArc(0, 0, rInner, -Math.PI / 2, Math.PI / 2, 20);
+
+      // Innenkante des Außenarms (nach links zu outerEndX)
+      pts.push({ x: outerEndX, y: barInnerY });
+
+      // Abgerundetes Ende des Außenarms (von -90° über 180° nach +90° -> CW? Nein, von 270° nach 90° über 180°)
+      addArc(outerEndX, (barInnerY + barOuterY) / 2, rEndOuter, -Math.PI / 2, -Math.PI * 1.5, 16);
+
+      // Sicherstellen, dass CCW
+      if (polygonSignedArea(pts) < 0) pts.reverse();
+      return pts;
+    }
+
+    /**
+     * Erzeugt einen eleganten Verbinder zwischen einem schwebenden Punkt und dem Buchstabenkörper
+     */
+    function buildDotConnectorPoints(dotPt, targetPt, width, style) {
+      const dx = targetPt.x - dotPt.x;
+      const dy = targetPt.y - dotPt.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 0.05) return null;
+
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy;
+      const ny = ux;
+
+      // Leicht in Punkt und Buchstaben einbetten
+      const p0 = { x: dotPt.x - ux * 0.35, y: dotPt.y - uy * 0.35 };
+      const p1 = { x: targetPt.x + ux * 0.45, y: targetPt.y + uy * 0.45 };
+
+      let w0 = width * 0.5;
+      let wMid = width * 0.36;
+      let w1 = width * 0.56;
+
+      if (style === 'teardrop') {
+        w0 = width * 0.42;
+        wMid = width * 0.46;
+        w1 = width * 0.72;
+      } else if (style === 'slant') {
+        w0 = width * 0.48;
+        wMid = width * 0.48;
+        w1 = width * 0.48;
+      }
+
+      const mid = { x: (p0.x + p1.x) * 0.5, y: (p0.y + p1.y) * 0.5 };
+      const aStart = { x: p0.x + nx * w0, y: p0.y + ny * w0 };
+      const aMid   = { x: mid.x + nx * wMid, y: mid.y + ny * wMid };
+      const aEnd   = { x: p1.x + nx * w1, y: p1.y + ny * w1 };
+
+      const bEnd   = { x: p1.x - nx * w1, y: p1.y - ny * w1 };
+      const bMid   = { x: mid.x - nx * wMid, y: mid.y - ny * wMid };
+      const bStart = { x: p0.x - nx * w0, y: p0.y - ny * w0 };
+
+      const pts = [aStart, ...sampleQuadBezier(aStart, aMid, aEnd, 10), bEnd, ...sampleQuadBezier(bEnd, bMid, bStart, 10)];
+      if (polygonSignedArea(pts) < 0) pts.reverse();
+      return pts;
+    }
+
+    /**
+     * Zerlegt einen opentype-Pfad in geschlossene Konturen (Y-up konvertiert)
+     */
+    function opentypePathToPolygons(otPath, shiftX, baselineY) {
+      const polys = [];
+      let curr = [];
+      let curPt = { x: 0, y: 0 };
+      let startPt = { x: 0, y: 0 };
+
+      for (let i = 0; i < otPath.commands.length; i++) {
+        const cmd = otPath.commands[i];
+        if (cmd.type === 'M') {
+          if (curr.length >= 3) polys.push(curr);
+          curPt = { x: cmd.x + shiftX, y: baselineY - cmd.y };
+          startPt = { ...curPt };
+          curr = [{ ...curPt }];
+        } else if (cmd.type === 'L') {
+          curPt = { x: cmd.x + shiftX, y: baselineY - cmd.y };
+          curr.push({ ...curPt });
+        } else if (cmd.type === 'Q') {
+          const p1 = { x: cmd.x1 + shiftX, y: baselineY - cmd.y1 };
+          const p2 = { x: cmd.x + shiftX, y: baselineY - cmd.y };
+          curr.push(...sampleQuadBezier(curPt, p1, p2, 10));
+          curPt = p2;
+        } else if (cmd.type === 'C') {
+          const p1 = { x: cmd.x1 + shiftX, y: baselineY - cmd.y1 };
+          const p2 = { x: cmd.x2 + shiftX, y: baselineY - cmd.y2 };
+          const p3 = { x: cmd.x + shiftX, y: baselineY - cmd.y };
+          curr.push(...sampleCubicBezier(curPt, p1, p2, p3, 12));
+          curPt = p3;
+        } else if (cmd.type === 'Z') {
+          if (curr.length >= 3) polys.push(curr);
+          curr = [];
+          curPt = { ...startPt };
+        }
+      }
+      if (curr.length >= 3) polys.push(curr);
+      return polys;
+    }
+
+    /**
+     * Misst die genaue Breite und X-Grenzen des Textes inkl. Kerning & Buchstabenabstand
+     */
+    function measureTrackedText(font, text, fontSize, tracking) {
+      const scale = fontSize / font.unitsPerEm;
+      let cursorX = 0;
+      let minX = Infinity, maxX = -Infinity;
+      const placements = [];
+
+      const glyphs = font.stringToGlyphs(text);
+      for (let i = 0; i < glyphs.length; i++) {
+        const g = glyphs[i];
+        const ch = text[i] || '';
+        const path = g.getPath(cursorX, 0, fontSize);
+        const bb = path.getBoundingBox();
+        if (bb.x2 > bb.x1) {
+          if (bb.x1 < minX) minX = bb.x1;
+          if (bb.x2 > maxX) maxX = bb.x2;
+        }
+        placements.push({ glyph: g, ch, x: cursorX });
+
+        let adv = (g.advanceWidth || 0) * scale;
+        if (i < glyphs.length - 1) {
+          adv += font.getKerningValue(g, glyphs[i + 1]) * scale;
+          adv += tracking;
+        }
+        cursorX += adv;
+      }
+
+      if (!isFinite(minX)) { minX = 0; maxX = 10; }
+      return { minX, maxX, width: Math.max(4, maxX - minX), placements };
+    }
+
+    /**
+     * Extrahiert alle Buchstaben-Konturen, trennt Buchstabenkörper sauber von losen Punkten (i, j, ä, ö, ü)
+     * und baut bei Bedarf elegante Verbinder NUR nach unten zum jeweiligen Buchstabenkörper.
+     */
+    function extractTextGeometryData(font, text, fontSize, tracking, shiftX, baselineY, clipMinY) {
+      const measured = measureTrackedText(font, text, fontSize, tracking);
+      const bodyPolys = []; // { pts, bounds, glyphIdx, isHole }
+      const dotItems = [];  // { pts, bounds, glyphIdx, ch }
+
+      for (let idx = 0; idx < measured.placements.length; idx++) {
+        const { glyph, ch, x } = measured.placements[idx];
+        const otPath = glyph.getPath(x, 0, fontSize);
+        const rawPolys = opentypePathToPolygons(otPath, shiftX, baselineY);
+        if (rawPolys.length === 0) continue;
+
+        // Konturen dieses Glyphs klassifizieren: Außenkontur vs. Loch via Point-in-Polygon
+        const info = rawPolys.map(pts => ({
+          pts,
+          bounds: polygonBounds(pts),
+          area: Math.abs(polygonSignedArea(pts)),
+          depth: 0
+        }));
+
+        for (let i = 0; i < info.length; i++) {
+          const samplePt = info[i].pts[0];
+          for (let j = 0; j < info.length; j++) {
+            if (i === j) continue;
+            if (info[j].area > info[i].area && pointInPolygon(samplePt, info[j].pts)) {
+              info[i].depth++;
+            }
+          }
+        }
+
+        const outers = info.filter(item => item.depth % 2 === 0);
+        const maxGlyphArea = Math.max(...outers.map(o => o.area), 0.01);
+
+        // Schwebende Punkte erkennen (kleine Außenkontur deutlich über Grundlinie)
+        const dotCandidates = new Set();
+        const isDotChar = 'ijäöüÄÖÜïëîâêôû!?;:'.includes(ch);
+
+        for (let i = 0; i < info.length; i++) {
+          const item = info[i];
+          if (item.depth % 2 !== 0) continue; // Loch ignorieren
+          const b = item.bounds;
+          const isHigh = b.minY > baselineY + fontSize * 0.34;
+          const isSmall = b.w < fontSize * 0.40 && b.h < fontSize * 0.40 && item.area < maxGlyphArea * 0.42;
+          if (isHigh && isSmall && (isDotChar || outers.length > 1)) {
+            dotCandidates.add(i);
+          }
+        }
+
+        for (let i = 0; i < info.length; i++) {
+          const item = info[i];
+          const isHole = item.depth % 2 === 1;
+          if (dotCandidates.has(i)) {
+            dotItems.push({ pts: item.pts, bounds: item.bounds, glyphIdx: idx, ch });
+          } else {
+            // Prüfen ob es ein Loch innerhalb eines Punkts wäre (sehr selten)
+            let insideDot = false;
+            if (isHole) {
+              for (const dIdx of dotCandidates) {
+                if (pointInPolygon(item.pts[0], info[dIdx].pts)) { insideDot = true; break; }
+              }
+            }
+            if (!insideDot) {
+              bodyPolys.push({ pts: item.pts, bounds: item.bounds, glyphIdx: idx, isHole });
+            }
+          }
+        }
+      }
+
+      // Alle Clipper-Pfade sammeln (Buchstabenkörper zuerst)
+      const clipperPaths = [];
+      const outerBodyPolys = [];
+
+      for (const bp of bodyPolys) {
+        const clipped = clipPolygonMinY(bp.pts, clipMinY);
+        if (clipped.length < 3) continue;
+        // Außenkontur CCW, Loch CW für sauberes pftNonZero in Clipper
+        const area = polygonSignedArea(clipped);
+        const oriented = bp.isHole
+          ? (area > 0 ? [...clipped].reverse() : clipped)
+          : (area < 0 ? [...clipped].reverse() : clipped);
+        clipperPaths.push(toClipperPath(oriented));
+        if (!bp.isHole) {
+          outerBodyPolys.push({ pts: oriented, bounds: polygonBounds(oriented), glyphIdx: bp.glyphIdx });
+        }
+      }
+
+      // Lose Punkte je nach gewähltem dotMode behandeln
+      const isUmlautChar = ch => 'äöüÄÖÜ'.includes(ch);
+      for (const dot of dotItems) {
+        if (state.dotMode === 'remove') continue;
+        if (state.dotMode === 'umlauts' && !isUmlautChar(dot.ch)) continue;
+
+        // Punkt selbst hinzufügen (CCW)
+        const dPts = polygonSignedArea(dot.pts) < 0 ? [...dot.pts].reverse() : dot.pts;
+        clipperPaths.push(toClipperPath(dPts));
+
+        // Zielpunkt NUR auf Buchstabenkörpern (outerBodyPolys) suchen – niemals auf anderen Punkten!
+        // Bevorzugt Buchstabenkörper desselben Glyphs, und streng unterhalb des Punktes.
+        const dotCx = (dot.bounds.minX + dot.bounds.maxX) * 0.5;
+        const dotCy = (dot.bounds.minY + dot.bounds.maxY) * 0.5;
+
+        let bestPair = null;
+        let bestScore = Infinity;
+
+        const searchBodies = outerBodyPolys.filter(b => b.glyphIdx === dot.glyphIdx);
+        const candidates = searchBodies.length > 0 ? searchBodies : outerBodyPolys;
+
+        for (const body of candidates) {
+          for (let i = 0; i < body.pts.length; i++) {
+            const tp = body.pts[i];
+            if (tp.y >= dotCy - 0.1) continue; // Nur nach unten verbinden!
+            const dx = tp.x - dotCx;
+            const dy = tp.y - dotCy;
+            // Horizontale Abweichung leicht stärker gewichten, damit Umlautpunkte sauber nach unten laufen
+            const score = Math.hypot(dx * 1.45, dy);
+            if (score < bestScore) {
+              bestScore = score;
+              // Nächsten Punkt auf dem Punkt-Umriss finden
+              let closestDotPt = dPts[0];
+              let minD = Infinity;
+              for (let j = 0; j < dPts.length; j++) {
+                const d = Math.hypot(dPts[j].x - tp.x, dPts[j].y - tp.y);
+                if (d < minD) { minD = d; closestDotPt = dPts[j]; }
+              }
+              bestPair = { dotPt: closestDotPt, targetPt: tp };
+            }
+          }
+        }
+
+        if (bestPair) {
+          const connPts = buildDotConnectorPoints(bestPair.dotPt, bestPair.targetPt, state.dotBridgeWidth, state.dotStyle);
+          if (connPts && connPts.length >= 3) {
+            clipperPaths.push(toClipperPath(connPts));
+          }
+        }
+      }
+
+      return { clipperPaths, outerBodyPolys };
+    }
+
+    // --- 4. 3D-MODELL & GLAS-VORSCHAU BAUEN ---
+
+    function clearGroup(group) {
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+          else child.material.dispose();
+        }
+        group.remove(child);
+      }
+    }
+
+    function rebuildGlassPreview(outerLength) {
+      clearGroup(glassGroup);
+      const glassWall = Math.max(1.8, state.slotWidth - 0.4);
+      const glassHeight = Math.max(65, outerLength + 25);
+      const glassRadius = 36;
+
+      // Gebogenes Glaswand-Segment um die Y-Achse (im Z-up Clip-System liegt der Glasrand bei X=0, Y=0)
+      const shape = new THREE.Shape();
+      const rOut = glassRadius;
+      const rIn = glassRadius - glassWall;
+      const arcHalf = 0.55; // rad
+      shape.absarc(0, -rOut + glassWall / 2, rOut, Math.PI / 2 - arcHalf, Math.PI / 2 + arcHalf, false);
+      shape.absarc(0, -rOut + glassWall / 2, rIn, Math.PI / 2 + arcHalf, Math.PI / 2 - arcHalf, true);
+      shape.closePath();
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: glassHeight,
+        bevelEnabled: false,
+        curveSegments: 32
+      });
+      // Ausrichten: Extrusion entlang -X (nach unten am Glas entlang)
+      geo.rotateY(-Math.PI / 2);
+      geo.translate(-0.4, 0, 0);
+
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.34,
+        roughness: 0.08,
+        metalness: 0.05,
+        transmission: 0.65,
+        side: THREE.DoubleSide
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      glassGroup.add(mesh);
+    }
+
+    function extrudeShapesToMesh(shapes, depth, zOffset, material) {
+      if (!shapes || shapes.length === 0 || depth <= 0.01) return null;
+      const geo = new THREE.ExtrudeGeometry(shapes, {
+        depth: depth,
+        bevelEnabled: false,
+        curveSegments: 12
+      });
+      if (zOffset !== 0) geo.translate(0, 0, zOffset);
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function rebuildModel() {
+      const font = getActiveOpentypeFont();
+      if (!font) return;
+
+      clearGroup(modelGroup);
+
+      const rawName = (state.name || '').trim() || 'Julia';
+      const displayText = state.uppercase ? rawName.toUpperCase() : rawName;
+
+      const barInnerY = state.slotWidth / 2;
+      const barOuterY = barInnerY + state.spineWidth;
+      const clipMinY = barInnerY + 0.15; // Schützt den Glasschlitz zuverlässig
+
+      // Text-Ausmaße bestimmen
+      const measured = measureTrackedText(font, displayText, state.textSize, state.tracking);
+      const textRightX = -state.topMargin;
+      const textLeftX = textRightX - measured.width;
+      const shiftX = textRightX - measured.maxX;
+      const baselineY = barOuterY - state.overlap;
+
+      // Außenarm-Ende links hinter dem Namen
+      const outerEndX = Math.min(textLeftX - 3.5, -state.innerLength - 4.0);
+
+      // 1. U-Clip 2D-Polygon
+      const uClipPts = buildUClipPoints(outerEndX, state.innerLength, state.slotWidth, state.spineWidth);
+      const uClipPath = [toClipperPath(uClipPts)];
+
+      // 2. Text-2D-Polygone (inkl. Punkt-Behandlung & Glasschlitz-Schutz)
+      const { clipperPaths: textRawPaths } = extractTextGeometryData(
+        font,
+        displayText,
+        state.textSize,
+        state.tracking,
+        shiftX,
+        baselineY,
+        clipMinY
+      );
+
+      // Text-Pfade sauber vereinigen (löst Überlappungen in Schreibschriften auf)
+      const textUnionTree = runClipperOp(textRawPaths, [], ClipperLib.ClipType.ctUnion);
+      const textUnionPaths = ClipperLib.Clipper.PolyTreeToPaths(textUnionTree);
+
+      // Material (einfarbiges PLA-Finish)
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(state.color),
+        roughness: 0.42,
+        metalness: 0.06
+      });
+
+      const totalZ = state.extrudeDepth;
+      const reliefZ = Math.min(state.reliefDepth, totalZ - 0.8);
+      const baseZ = Math.max(0.8, totalZ - reliefZ);
+
+      // 3. Geometrie je nach Stil extrudieren
+      if (state.clipStyle === 'relief' && state.reliefMode === 'recessed') {
+        // EINGEBETTET / VERTIEFT (Gravur im Steg):
+        // Unten (0 .. baseZ): Union(Clip, Text)
+        const bottomTree = runClipperOp(uClipPath, textUnionPaths, ClipperLib.ClipType.ctUnion);
+        const bottomShapes = polyTreeToShapes(bottomTree);
+        const bottomMesh = extrudeShapesToMesh(bottomShapes, baseZ, 0, mat);
+        if (bottomMesh) modelGroup.add(bottomMesh);
+
+        // Oben (baseZ .. totalZ): Xor(Clip, Text) -> Überlappung im Steg wird sauber ausgespart!
+        const topTree = runClipperOp(uClipPath, textUnionPaths, ClipperLib.ClipType.ctXor);
+        const topShapes = polyTreeToShapes(topTree);
+        const topMesh = extrudeShapesToMesh(topShapes, totalZ - baseZ + 0.02, baseZ - 0.02, mat);
+        if (topMesh) modelGroup.add(topMesh);
+      } else if (state.clipStyle === 'relief' && state.reliefMode === 'raised') {
+        // ERHABEN (Schrift steht über dem Steg hervor):
+        const clipTree = runClipperOp(uClipPath, [], ClipperLib.ClipType.ctUnion);
+        const clipShapes = polyTreeToShapes(clipTree);
+        const clipMesh = extrudeShapesToMesh(clipShapes, baseZ, 0, mat);
+        if (clipMesh) modelGroup.add(clipMesh);
+
+        const textShapes = polyTreeToShapes(textUnionTree);
+        const textMesh = extrudeShapesToMesh(textShapes, totalZ, 0, mat);
+        if (textMesh) modelGroup.add(textMesh);
+      } else {
+        // KLASSISCH (Flach auf voller Höhe):
+        const unionTree = runClipperOp(uClipPath, textUnionPaths, ClipperLib.ClipType.ctUnion);
+        const unionShapes = polyTreeToShapes(unionTree);
+        const mesh = extrudeShapesToMesh(unionShapes, totalZ, 0, mat);
+        if (mesh) modelGroup.add(mesh);
+      }
+
+      // 4. Live-Verbindungsprüfung (wie viele getrennte Inseln hat die Union von Clip + Text?)
+      const fullUnionTree = runClipperOp(uClipPath, textUnionPaths, ClipperLib.ClipType.ctUnion);
+      const islandCount = fullUnionTree.Childs().length;
+      const connDot = document.getElementById('connDot');
+      const connText = document.getElementById('connText');
+      const connBadge = document.getElementById('connBadge');
+
+      if (islandCount <= 1) {
+        connBadge.className = 'flex items-center gap-1.5 font-medium text-emerald-400';
+        connDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        connText.textContent = t('connAllOk');
+      } else {
+        const loose = islandCount - 1;
+        connBadge.className = 'flex items-center gap-1.5 font-medium text-amber-400';
+        connDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        connText.textContent = loose === 1 ? t('connLooseOne') : t('connLooseMany', { n: loose });
+      }
+
+      // 5. Maße, Gewicht/Druckzeit-Schätzung & Positionierung aktualisieren
+      const localBox = new THREE.Box3();
+      modelGroup.children.forEach(mesh => {
+        mesh.geometry.computeBoundingBox();
+        localBox.union(mesh.geometry.boundingBox);
+      });
+
+      if (!localBox.isEmpty()) {
+        const lenX = localBox.max.x - localBox.min.x;
+        const widY = localBox.max.y - localBox.min.y;
+        const hgtZ = localBox.max.z - localBox.min.z;
+
+        document.getElementById('dimDisplay').textContent =
+          `${lenX.toFixed(1)} × ${widY.toFixed(1)} × ${hgtZ.toFixed(1)} mm`;
+
+        // Grobe Flächen- & PLA-Volumenschätzung aus der Union
+        let totalAreaMm2 = 0;
+        const unionRoots = fullUnionTree.Childs();
+        for (const r of unionRoots) {
+          totalAreaMm2 += Math.abs(ClipperLib.Clipper.Area(r.Contour())) / (CLIPPER_SCALE * CLIPPER_SCALE);
+          for (const h of r.Childs()) {
+            totalAreaMm2 -= Math.abs(ClipperLib.Clipper.Area(h.Contour())) / (CLIPPER_SCALE * CLIPPER_SCALE);
+          }
+        }
+        const volCm3 = (Math.max(10, totalAreaMm2) * totalZ) / 1000;
+        const grams = Math.max(0.5, volCm3 * 1.24 * 0.85); // PLA ~1.24 g/cm³, ~85% effektiv bei dünnen Wänden
+        const mins = Math.max(3, Math.round(grams * 3.6 + 2));
+        document.getElementById('printEstDisplay').textContent = `~${grams.toFixed(1)} g · ~${mins} min`;
+
+        rebuildGlassPreview(lenX);
+        applyViewMode(localBox);
+      }
+    }
+
+    function applyViewMode(localBox) {
+      if (!localBox) {
+        localBox = new THREE.Box3();
+        modelGroup.children.forEach(m => {
+          m.geometry.computeBoundingBox();
+          localBox.union(m.geometry.boundingBox);
+        });
+      }
+      if (localBox.isEmpty()) return;
+
+      const cx = (localBox.min.x + localBox.max.x) / 2;
+      const cy = (localBox.min.y + localBox.max.y) / 2;
+
+      if (state.viewMode === 'flat') {
+        viewerRoot.rotation.set(-Math.PI / 2, 0, 0);
+        viewerRoot.position.set(0, 0, 0);
+        modelGroup.position.set(-cx, -cy, -localBox.min.z);
+        glassGroup.visible = false;
+        gridHelper.visible = true;
+        shadowPlane.visible = true;
+      } else {
+        // Aufrecht am Glasrand hängend
+        viewerRoot.rotation.set(0, 0, -Math.PI / 2);
+        viewerRoot.position.set(0, 26, 0);
+        modelGroup.position.set(0, 0, -state.extrudeDepth / 2);
+        glassGroup.position.set(0, 0, -32);
+        glassGroup.visible = true;
+        gridHelper.visible = false;
+        shadowPlane.visible = false;
+      }
+    }
+
+    function setCameraForViewMode() {
+      if (state.viewMode === 'flat') {
+        controls.target.set(0, 0, 0);
+        camera.position.set(0, 72, 52);
+      } else {
+        controls.target.set(0, 6, 0);
+        camera.position.set(42, 24, 68);
+      }
+      controls.update();
+    }
+
+    // --- 5. BINARY STL EXPORTER (IMMER 1:1 mm, FLACH AUF Z = 0, Z-UP) ---
+    function exportToBinarySTL(filename) {
+      const triangles = [];
+      const vA = new THREE.Vector3();
+      const vB = new THREE.Vector3();
+      const vC = new THREE.Vector3();
+      const cb = new THREE.Vector3();
+      const ab = new THREE.Vector3();
+
+      const localBox = new THREE.Box3();
+      modelGroup.children.forEach(mesh => {
+        if (!mesh.isMesh || !mesh.geometry) return;
+        mesh.geometry.computeBoundingBox();
+        localBox.union(mesh.geometry.boundingBox);
+      });
+      if (localBox.isEmpty()) return;
+
+      const offset = new THREE.Vector3(
+        -(localBox.min.x + localBox.max.x) / 2,
+        -(localBox.min.y + localBox.max.y) / 2,
+        -localBox.min.z
+      );
+
+      modelGroup.children.forEach(mesh => {
+        if (!mesh.isMesh || !mesh.geometry) return;
+        const geom = mesh.geometry;
+        const pos = geom.attributes.position;
+        const index = geom.index;
+
+        if (index) {
+          for (let i = 0; i < index.count; i += 3) {
+            vA.fromBufferAttribute(pos, index.getX(i)).add(offset);
+            vB.fromBufferAttribute(pos, index.getX(i + 1)).add(offset);
+            vC.fromBufferAttribute(pos, index.getX(i + 2)).add(offset);
+            triangles.push([vA.clone(), vB.clone(), vC.clone()]);
+          }
+        } else {
+          for (let i = 0; i < pos.count; i += 3) {
+            vA.fromBufferAttribute(pos, i).add(offset);
+            vB.fromBufferAttribute(pos, i + 1).add(offset);
+            vC.fromBufferAttribute(pos, i + 2).add(offset);
+            triangles.push([vA.clone(), vB.clone(), vC.clone()]);
+          }
+        }
+      });
+
+      const bufferLength = 80 + 4 + triangles.length * 50;
+      const arrayBuffer = new ArrayBuffer(bufferLength);
+      const view = new DataView(arrayBuffer);
+
+      const header = 'Binary STL - Glasrand-Namensschilder (1:1 mm, Z-up, flat at Z=0)';
+      for (let i = 0; i < 80; i++) {
+        view.setUint8(i, i < header.length ? header.charCodeAt(i) : 32);
+      }
+      view.setUint32(80, triangles.length, true);
+
+      let byteOffset = 84;
+      for (let i = 0; i < triangles.length; i++) {
+        const [a, b, c] = triangles[i];
+        cb.subVectors(c, b);
+        ab.subVectors(a, b);
+        cb.cross(ab).normalize();
+
+        view.setFloat32(byteOffset, cb.x, true); byteOffset += 4;
+        view.setFloat32(byteOffset, cb.y, true); byteOffset += 4;
+        view.setFloat32(byteOffset, cb.z, true); byteOffset += 4;
+
+        view.setFloat32(byteOffset, a.x, true); byteOffset += 4;
+        view.setFloat32(byteOffset, a.y, true); byteOffset += 4;
+        view.setFloat32(byteOffset, a.z, true); byteOffset += 4;
+
+        view.setFloat32(byteOffset, b.x, true); byteOffset += 4;
+        view.setFloat32(byteOffset, b.y, true); byteOffset += 4;
+        view.setFloat32(byteOffset, b.z, true); byteOffset += 4;
+
+        view.setFloat32(byteOffset, c.x, true); byteOffset += 4;
+        view.setFloat32(byteOffset, c.y, true); byteOffset += 4;
+        view.setFloat32(byteOffset, c.z, true); byteOffset += 4;
+
+        view.setUint16(byteOffset, 0, true); byteOffset += 2;
+      }
+
+      const blob = new Blob([arrayBuffer], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function sanitizeFilename(name) {
+      return (name || 'schild')
+        .trim()
+        .toLowerCase()
+        .replace(/ä/g, 'ae')
+        .replace(/ö/g, 'oe')
+        .replace(/ü/g, 'ue')
+        .replace(/ß/g, 'ss')
+        .replace(/[^a-z0-9_-]/g, '_')
+        .replace(/_+/g, '_') || 'schild';
+    }
+
+    // --- 6. SCHRIFTARTEN-MANAGEMENT (BUILTIN, UPLOAD & PC-SCHRIFTEN) ---
+
+    function getAllFontEntries() {
+      return [...customFonts, ...BUILTIN_FONTS, ...localFontsList];
+    }
+
+    function getActiveFontEntry() {
+      return getAllFontEntries().find(f => f.key === state.fontKey) || BUILTIN_FONTS[0];
+    }
+
+    function getActiveOpentypeFont() {
+      return loadedFonts[state.fontKey] || null;
+    }
+
+    function setLoading(show, text = 'Lade Schriftart...') {
+      const overlay = document.getElementById('loadingOverlay');
+      document.getElementById('loadingText').textContent = text;
+      if (show) {
+        overlay.classList.remove('opacity-0', 'pointer-events-none');
+      } else {
+        overlay.classList.add('opacity-0', 'pointer-events-none');
+      }
+    }
+
+    async function ensureFontLoaded(key) {
+      if (loadedFonts[key]) return loadedFonts[key];
+
+      const entry = getAllFontEntries().find(f => f.key === key);
+      if (!entry) return null;
+
+      setLoading(true, t('loadingFont', { name: entry.name }));
+      try {
+        if (entry.fontData) {
+          // Lokale PC-Schrift via Local Font Access API
+          const blob = await entry.fontData.blob();
+          const buf = await blob.arrayBuffer();
+          const font = opentype.parse(buf);
+          loadedFonts[key] = font;
+          setLoading(false);
+          return font;
+        } else if (entry.url) {
+          const resp = await fetch(entry.url);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const buf = await resp.arrayBuffer();
+          const font = opentype.parse(buf);
+          loadedFonts[key] = font;
+          // Auch für die CSS-Vorschau im Dropdown registrieren (ohne Google Fonts)
+          registerPreviewFontFromBuffer(entry, buf.slice(0));
+          setLoading(false);
+          return font;
+        }
+      } catch (err) {
+        console.error('Fehler beim Laden der Schriftart:', err);
+        setLoading(false);
+        showToast(t('toastFontErr', { name: entry.name }));
+        return null;
+      }
+      setLoading(false);
+      return null;
+    }
+
+    async function registerPreviewFontFromBuffer(entry, buf) {
+      if (!entry || registeredPreviewFonts.has(entry.key)) return;
+      registeredPreviewFonts.add(entry.key);
+      try {
+        const ff = new FontFace(`OFL_${entry.key}`, buf);
+        await ff.load();
+        document.fonts.add(ff);
+      } catch (e) { /* Fallback */ }
+    }
+
+    function preloadAllBuiltinPreviewFonts() {
+      BUILTIN_FONTS.forEach(entry => {
+        if (registeredPreviewFonts.has(entry.key)) return;
+        registeredPreviewFonts.add(entry.key);
+        try {
+          const ff = new FontFace(`OFL_${entry.key}`, `url(${entry.url})`);
+          ff.load().then(loaded => document.fonts.add(loaded)).catch(() => {});
+        } catch (e) { /* Fallback */ }
+      });
+    }
+
+    function updateFontTriggerPreview() {
+      const entry = getActiveFontEntry();
+      const raw = (state.name || '').trim() || 'Julia';
+      const previewText = state.uppercase ? raw.toUpperCase() : raw;
+      document.getElementById('fontTriggerLabel').textContent = entry.name;
+      const prevEl = document.getElementById('fontTriggerPreview');
+      prevEl.textContent = previewText;
+      prevEl.style.fontFamily = entry.cssFamily;
+    }
+
+    function renderFontDropdownList(filterText = '') {
+      const list = document.getElementById('fontDropdownList');
+      list.innerHTML = '';
+
+      const raw = (state.name || '').trim() || 'Julia';
+      const previewText = state.uppercase ? raw.toUpperCase() : raw;
+      const q = filterText.trim().toLowerCase();
+
+      const entries = getAllFontEntries().filter(e => {
+        const tag = state.lang === 'en' ? (e.tagEn || e.tag || '') : (e.tagDe || e.tag || '');
+        return !q || e.name.toLowerCase().includes(q) || tag.toLowerCase().includes(q);
+      });
+
+      if (entries.length === 0) {
+        list.innerHTML = `<div class="px-3 py-4 text-center text-xs text-slate-500">${t('noFontMatch')}</div>`;
+        return;
+      }
+
+      const maxRender = 120;
+      const slice = entries.slice(0, maxRender);
+
+      slice.forEach(entry => {
+        const isSelected = entry.key === state.fontKey;
+        const tagText = state.lang === 'en' ? (entry.tagEn || entry.tag || 'System Font') : (entry.tagDe || entry.tag || 'Systemschrift');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full px-3 py-2 rounded-lg flex items-center justify-between gap-3 text-left transition ${
+          isSelected
+            ? 'bg-amber-500/15 border border-amber-500/50 text-white'
+            : 'hover:bg-slate-800/80 text-slate-200 border border-transparent'
+        }`;
+
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate">${entry.name}</div>
+            <div class="text-[10px] text-slate-400 truncate">${tagText}</div>
+          </div>
+          <span class="text-xl text-amber-300 max-w-[140px] truncate shrink-0 leading-tight" style="font-family: ${entry.cssFamily};">${previewText}</span>
+        `;
+
+        btn.addEventListener('click', async () => {
+          state.fontKey = entry.key;
+          closeFontDropdown();
+          updateFontTriggerPreview();
+          renderFontDropdownList(document.getElementById('localFontSearch').value);
+          const font = await ensureFontLoaded(entry.key);
+          if (font) rebuildModel();
+        });
+        list.appendChild(btn);
+      });
+
+      if (entries.length > maxRender) {
+        const note = document.createElement('div');
+        note.className = 'px-3 py-2 text-[10px] text-center text-slate-500';
+        note.textContent = t('moreFontsHint', { shown: maxRender, total: entries.length });
+        list.appendChild(note);
+      }
+    }
+
+    function openFontDropdown() {
+      preloadAllBuiltinPreviewFonts();
+      document.getElementById('fontDropdownMenu').classList.remove('hidden');
+      document.getElementById('fontDropdownChevron').classList.add('rotate-180');
+      renderFontDropdownList(document.getElementById('localFontSearch').value);
+    }
+
+    function closeFontDropdown() {
+      document.getElementById('fontDropdownMenu').classList.add('hidden');
+      document.getElementById('fontDropdownChevron').classList.remove('rotate-180');
+    }
+
+    async function handleLoadLocalFonts() {
+      const notice = document.getElementById('localFontNotice');
+      notice.classList.add('hidden');
+
+      if (!('queryLocalFonts' in window)) {
+        notice.textContent = t('noticeNoApi');
+        notice.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const available = await window.queryLocalFonts();
+        if (!available || available.length === 0) {
+          notice.textContent = t('noticeNoFonts');
+          notice.classList.remove('hidden');
+          return;
+        }
+
+        const seen = new Set();
+        localFontsList = [];
+        for (const fd of available) {
+          const label = fd.fullName || fd.family;
+          if (seen.has(label)) continue;
+          seen.add(label);
+          localFontsList.push({
+            key: `local_${label}`,
+            name: label,
+            tagDe: `PC-Schrift · ${fd.style || 'Regular'}`,
+            tagEn: `PC Font · ${fd.style || 'Regular'}`,
+            cssFamily: `'${fd.family.replace(/'/g, '')}', sans-serif`,
+            fontData: fd
+          });
+        }
+        localFontsList.sort((a, b) => a.name.localeCompare(b.name));
+
+        document.getElementById('localFontSearchWrap').classList.remove('hidden');
+        renderFontDropdownList('');
+        openFontDropdown();
+        showToast(t('toastLocalLoaded', { n: localFontsList.length }));
+      } catch (err) {
+        console.warn('Local Font Access blockiert:', err);
+        notice.textContent = t('noticeBlocked');
+        notice.classList.remove('hidden');
+      }
+    }
+
+    async function handleFontFileUpload(file) {
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        const font = opentype.parse(buf);
+        const cleanName = file.name.replace(/\.(ttf|otf|woff)$/i, '');
+        const key = `custom_${Date.now()}`;
+        const cssName = `CustomFont_${Date.now()}`;
+
+        // FontFace für die Vorschau im Dropdown registrieren
+        try {
+          const ff = new FontFace(cssName, buf.slice(0));
+          await ff.load();
+          document.fonts.add(ff);
+        } catch (e) { /* Vorschau-Fallback */ }
+
+        loadedFonts[key] = font;
+        customFonts.unshift({
+          key,
+          name: cleanName,
+          tagDe: 'Hochgeladene Datei',
+          tagEn: 'Uploaded file',
+          cssFamily: `'${cssName}', sans-serif`
+        });
+
+        state.fontKey = key;
+        updateFontTriggerPreview();
+        renderFontDropdownList(document.getElementById('localFontSearch').value);
+        rebuildModel();
+        showToast(t('toastUploadOk', { name: cleanName }));
+      } catch (err) {
+        console.error(err);
+        showToast(t('toastUploadErr'));
+      }
+    }
+
+    // --- 6b. SPRACHE ANWENDEN & EINSTELLUNGEN SPEICHERN (LOCALSTORAGE) ---
+
+    function applyLanguage() {
+      document.documentElement.lang = state.lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key);
+      });
+      document.getElementById('nameInput').placeholder = t('namePlaceholder');
+      document.getElementById('localFontSearch').placeholder = t('searchPlaceholder');
+      document.getElementById('charCount').textContent = `${state.name.length} ${t('charsSuffix')}`;
+      document.getElementById('licenseModalBody').innerHTML = t('modalHtml');
+
+      const deBtn = document.getElementById('langDeBtn');
+      const enBtn = document.getElementById('langEnBtn');
+      deBtn.className = state.lang === 'de'
+        ? 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 transition'
+        : 'px-2 py-0.5 rounded text-slate-400 hover:text-white transition';
+      enBtn.className = state.lang === 'en'
+        ? 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 transition'
+        : 'px-2 py-0.5 rounded text-slate-400 hover:text-white transition';
+
+      const savedTextEl = document.querySelector('#savedStatusText span:last-child');
+      if (savedTextEl) savedTextEl.textContent = t('savedActive');
+      renderFontDropdownList(document.getElementById('localFontSearch').value);
+    }
+
+    function syncControlsFromState() {
+      document.getElementById('nameInput').value = state.name;
+      document.getElementById('charCount').textContent = `${state.name.length} ${t('charsSuffix')}`;
+      document.getElementById('uppercaseToggle').checked = state.uppercase;
+      document.getElementById('clipStyleSelect').value = state.clipStyle;
+      document.getElementById('reliefModeSelect').value = state.reliefMode;
+      document.getElementById('dotModeSelect').value = state.dotMode;
+      document.getElementById('dotStyleSelect').value = state.dotStyle;
+
+      document.getElementById('reliefOptions').classList.toggle('hidden', state.clipStyle !== 'relief');
+      document.getElementById('dotConnectorOptions').classList.toggle('hidden', state.dotMode === 'remove');
+
+      const sliders = [
+        ['overlap', 'valOverlap', 1],
+        ['reliefDepth', 'valReliefDepth', 1],
+        ['textSize', 'valTextSize', 1],
+        ['tracking', 'valTracking', 1],
+        ['dotBridgeWidth', 'valDotBridgeWidth', 2],
+        ['slotWidth', 'valSlotWidth', 1],
+        ['spineWidth', 'valSpineWidth', 1],
+        ['extrudeDepth', 'valExtrudeDepth', 1],
+        ['innerLength', 'valInnerLength', 1],
+        ['topMargin', 'valTopMargin', 1]
+      ];
+      sliders.forEach(([k, lbl, dec]) => {
+        document.getElementById(k).value = state[k];
+        document.getElementById(lbl).textContent = `${Number(state[k]).toFixed(dec)} mm`;
+      });
+
+      renderColorSwatches();
+      updateFontTriggerPreview();
+      updateGuestChips();
+    }
+
+    function saveSettingsToStorage() {
+      try {
+        const payload = {
+          ...state,
+          // Nur eingebaute Schriftarten-Keys speichern (Uploads/lokale Handles sind nicht serialisierbar)
+          fontKey: BUILTIN_FONTS.some(f => f.key === state.fontKey) ? state.fontKey : DEFAULTS.fontKey,
+          guestList: document.getElementById('guestListInput').value,
+          savedAt: new Date().toISOString()
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        document.getElementById('savedStatusBar').classList.remove('hidden');
+        showToast(t('toastSaved'));
+      } catch (e) {
+        console.warn('localStorage nicht verfügbar:', e);
+      }
+    }
+
+    function loadSettingsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return false;
+
+        Object.keys(DEFAULTS).forEach(k => {
+          if (parsed[k] !== undefined) state[k] = parsed[k];
+        });
+        if (!BUILTIN_FONTS.some(f => f.key === state.fontKey)) {
+          state.fontKey = DEFAULTS.fontKey;
+        }
+        if (typeof parsed.guestList === 'string') {
+          document.getElementById('guestListInput').value = parsed.guestList;
+        }
+        document.getElementById('savedStatusBar').classList.remove('hidden');
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function clearSavedSettings() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) { /* ignore */ }
+      document.getElementById('savedStatusBar').classList.add('hidden');
+      showToast(t('toastCleared'));
+    }
+
+    // --- 7. UI-HILFSFUNKTIONEN & EVENTS ---
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    function renderColorSwatches() {
+      const wrap = document.getElementById('colorSwatches');
+      wrap.innerHTML = '';
+      COLORS.forEach(c => {
+        const active = state.color === c.hex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = c.label;
+        btn.style.backgroundColor = c.hex;
+        btn.className = `w-7 h-7 rounded-full transition ${
+          active
+            ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-slate-900 scale-110'
+            : 'border border-slate-600 hover:scale-105'
+        }`;
+        btn.addEventListener('click', () => {
+          state.color = c.hex;
+          renderColorSwatches();
+          rebuildModel();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function updateGuestChips() {
+      const text = document.getElementById('guestListInput').value;
+      const names = text.split('\n').map(s => s.trim()).filter(Boolean);
+      const wrap = document.getElementById('guestChips');
+      wrap.innerHTML = '';
+      names.forEach(n => {
+        const isCurrent = n === state.name;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+          isCurrent
+            ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+            : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
+        }`;
+        chip.textContent = n;
+        chip.addEventListener('click', () => {
+          state.name = n;
+          document.getElementById('nameInput').value = n;
+          document.getElementById('charCount').textContent = `${n.length} ${t('charsSuffix')}`;
+          updateFontTriggerPreview();
+          updateGuestChips();
+          rebuildModel();
+        });
+        wrap.appendChild(chip);
+      });
+    }
+
+    function bindEvents() {
+      // Sprache umschalten
+      document.getElementById('langDeBtn').addEventListener('click', () => {
+        state.lang = 'de';
+        applyLanguage();
+        rebuildModel();
+      });
+      document.getElementById('langEnBtn').addEventListener('click', () => {
+        state.lang = 'en';
+        applyLanguage();
+        rebuildModel();
+      });
+
+      // Lizenz- & Datenschutz-Modal
+      const modal = document.getElementById('licenseModal');
+      document.getElementById('licenseModalBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('closeLicenseModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
+      modal.addEventListener('click', e => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
+
+      // Speichern & Gespeichertes löschen
+      document.getElementById('saveSettingsBtn').addEventListener('click', saveSettingsToStorage);
+      document.getElementById('clearSavedBtn').addEventListener('click', clearSavedSettings);
+
+      // Name & Großbuchstaben
+      document.getElementById('nameInput').addEventListener('input', e => {
+        state.name = e.target.value;
+        document.getElementById('charCount').textContent = `${state.name.length} ${t('charsSuffix')}`;
+        updateFontTriggerPreview();
+        updateGuestChips();
+        rebuildModel();
+      });
+
+      document.getElementById('uppercaseToggle').addEventListener('change', e => {
+        state.uppercase = e.target.checked;
+        updateFontTriggerPreview();
+        rebuildModel();
+      });
+
+      // Visuelles Font-Dropdown
+      document.getElementById('fontDropdownTrigger').addEventListener('click', () => {
+        const menu = document.getElementById('fontDropdownMenu');
+        if (menu.classList.contains('hidden')) openFontDropdown();
+        else closeFontDropdown();
+      });
+
+      document.addEventListener('click', e => {
+        const wrap = document.getElementById('fontDropdownWrap');
+        const searchWrap = document.getElementById('localFontSearchWrap');
+        if (!wrap.contains(e.target) && !searchWrap.contains(e.target)) {
+          closeFontDropdown();
+        }
+      });
+
+      document.getElementById('localFontSearch').addEventListener('input', e => {
+        renderFontDropdownList(e.target.value);
+        openFontDropdown();
+      });
+
+      document.getElementById('loadLocalFontsBtn').addEventListener('click', handleLoadLocalFonts);
+      document.getElementById('uploadFontBtn').addEventListener('click', () => {
+        document.getElementById('fontFileInput').click();
+      });
+      document.getElementById('fontFileInput').addEventListener('change', e => {
+        if (e.target.files && e.target.files[0]) {
+          handleFontFileUpload(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      // Slider-Helper
+      const bindSlider = (id, stateKey, labelId, decimals = 1) => {
+        const el = document.getElementById(id);
+        const lbl = document.getElementById(labelId);
+        el.addEventListener('input', () => {
+          const val = parseFloat(el.value);
+          state[stateKey] = val;
+          lbl.textContent = `${val.toFixed(decimals)} mm`;
+          rebuildModel();
+        });
+      };
+
+      bindSlider('overlap', 'overlap', 'valOverlap');
+      bindSlider('reliefDepth', 'reliefDepth', 'valReliefDepth');
+      bindSlider('textSize', 'textSize', 'valTextSize');
+      bindSlider('tracking', 'tracking', 'valTracking');
+      bindSlider('dotBridgeWidth', 'dotBridgeWidth', 'valDotBridgeWidth', 2);
+      bindSlider('slotWidth', 'slotWidth', 'valSlotWidth');
+      bindSlider('spineWidth', 'spineWidth', 'valSpineWidth');
+      bindSlider('extrudeDepth', 'extrudeDepth', 'valExtrudeDepth');
+      bindSlider('innerLength', 'innerLength', 'valInnerLength');
+      bindSlider('topMargin', 'topMargin', 'valTopMargin');
+
+      // Stil-Optionen
+      const updateStyleUI = () => {
+        document.getElementById('reliefOptions').classList.toggle('hidden', state.clipStyle !== 'relief');
+      };
+
+      document.getElementById('clipStyleSelect').addEventListener('change', e => {
+        state.clipStyle = e.target.value;
+        updateStyleUI();
+        rebuildModel();
+      });
+
+      document.getElementById('reliefModeSelect').addEventListener('change', e => {
+        state.reliefMode = e.target.value;
+        rebuildModel();
+      });
+
+      // Punkt-Optionen
+      document.getElementById('dotModeSelect').addEventListener('change', e => {
+        state.dotMode = e.target.value;
+        document.getElementById('dotConnectorOptions').classList.toggle('hidden', state.dotMode === 'remove');
+        rebuildModel();
+      });
+
+      document.getElementById('dotStyleSelect').addEventListener('change', e => {
+        state.dotStyle = e.target.value;
+        rebuildModel();
+      });
+
+      // Standardwerte zurücksetzen
+      document.getElementById('resetParamsBtn').addEventListener('click', () => {
+        const keepLang = state.lang;
+        const keepName = state.name;
+        Object.assign(state, DEFAULTS, { lang: keepLang, name: keepName });
+        syncControlsFromState();
+        ensureFontLoaded(state.fontKey).then(font => {
+          if (font) rebuildModel();
+        });
+        showToast(t('toastReset'));
+      });
+
+      // Ansicht umschalten (Druckbett / Auf Glas)
+      const viewFlatBtn = document.getElementById('viewFlatBtn');
+      const viewGlassBtn = document.getElementById('viewGlassBtn');
+
+      const updateViewButtons = () => {
+        const isFlat = state.viewMode === 'flat';
+        viewFlatBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          isFlat ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'
+        }`;
+        viewGlassBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          !isFlat ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'
+        }`;
+      };
+
+      viewFlatBtn.addEventListener('click', () => {
+        state.viewMode = 'flat';
+        updateViewButtons();
+        applyViewMode();
+        setCameraForViewMode();
+      });
+
+      viewGlassBtn.addEventListener('click', () => {
+        state.viewMode = 'glass';
+        updateViewButtons();
+        applyViewMode();
+        setCameraForViewMode();
+      });
+
+      // Serien-Modus
+      document.getElementById('toggleBatchBtn').addEventListener('click', () => {
+        document.getElementById('batchPanel').classList.toggle('hidden');
+        document.getElementById('batchChevron').classList.toggle('rotate-180');
+      });
+
+      document.getElementById('guestListInput').addEventListener('input', updateGuestChips);
+
+      // Einzel-STL-Export
+      document.getElementById('exportStlBtn').addEventListener('click', () => {
+        const fname = `glasclip_${sanitizeFilename(state.name)}.stl`;
+        exportToBinarySTL(fname);
+        showToast(t('toastExported', { file: fname }));
+      });
+
+      // Serien-STL-Export
+      document.getElementById('downloadAllBtn').addEventListener('click', async () => {
+        const names = document.getElementById('guestListInput').value
+          .split('\n').map(s => s.trim()).filter(Boolean);
+        if (names.length === 0) {
+          showToast(t('toastBatchEmpty'));
+          return;
+        }
+        const originalName = state.name;
+        showToast(t('toastBatchStart', { n: names.length }));
+
+        for (let i = 0; i < names.length; i++) {
+          state.name = names[i];
+          document.getElementById('nameInput').value = names[i];
+          rebuildModel();
+          const fname = `glasclip_${sanitizeFilename(names[i])}.stl`;
+          exportToBinarySTL(fname);
+          await new Promise(r => setTimeout(r, 450));
+        }
+
+        state.name = originalName;
+        document.getElementById('nameInput').value = originalName;
+        updateFontTriggerPreview();
+        updateGuestChips();
+        rebuildModel();
+        showToast(t('toastBatchDone', { n: names.length }));
+      });
+    }
+
+    // --- 8. RESIZE, RENDER-LOOP & START ---
+    function handleResize() {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    window.addEventListener('resize', handleResize);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = async function () {
+      loadSettingsFromStorage();
+      applyLanguage();
+      syncControlsFromState();
+      bindEvents();
+      handleResize();
+      setCameraForViewMode();
+      animate();
+
+      const font = await ensureFontLoaded(state.fontKey);
+      if (font) rebuildModel();
+    };
+  </script>
+</body>
+</html>
