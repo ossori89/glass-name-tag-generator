@@ -1,0 +1,26 @@
+Copyright (c) 2026 [ossori89]
+All rights reserved / Alle Rechte vorbehalten.
+
+DEUTSCH – Nutzungsbedingungen:
+1. Dieser Generator (Quellcode und Web-Anwendung) sowie die damit erzeugten
+   3D-Modelle (STL-Dateien) dürfen kostenlos für rein private,
+   nicht-kommerzielle Zwecke genutzt und gedruckt werden.
+2. Jede kommerzielle Nutzung – insbesondere der Verkauf der erzeugten
+   STL-Dateien, der Verkauf von 3D-gedruckten Namensschildern oder das
+   Einbinden dieses Generators in kommerzielle Angebote – ist ohne
+   ausdrückliche schriftliche Genehmigung des Urhebers untersagt.
+3. Eingebundene Drittanbieter-Bibliotheken (Three.js, opentype.js,
+   ClipperLib, Tailwind CSS) und Schriftarten (SIL OFL 1.1) unterliegen
+   weiterhin ihren jeweiligen Open-Source-Lizenzen.
+
+ENGLISH – Terms of Use:
+1. This generator (source code and web application) as well as the 3D models
+   (STL files) generated with it may be used and 3D-printed free of charge
+   for strictly personal, non-commercial purposes only.
+2. Any commercial use – in particular selling the generated STL files,
+   selling 3D-printed name clips, or integrating this generator into
+   commercial services – is strictly prohibited without prior written
+   permission from the copyright holder.
+3. Third-party libraries (Three.js, opentype.js, ClipperLib, Tailwind CSS)
+   and fonts (SIL OFL 1.1) remain subject to their respective open-source
+   licenses.
